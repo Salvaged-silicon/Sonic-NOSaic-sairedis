@@ -1159,7 +1159,25 @@ sai_status_t RedisRemoteSaiInterface::get(
     // into asic view, only to message queue
     m_communicationChannel->set(key, entry, REDIS_ASIC_STATE_COMMAND_GET);
 
-    auto status = waitForGetResponse(objectType, attr_count, attr_list);
+    sai_status_t status;
+
+    try
+    {
+        status = waitForGetResponse(objectType, attr_count, attr_list);
+    }
+    catch (const std::exception &e)
+    {
+        std::string attrs;
+
+        for (auto &fv: entry)
+        {
+            attrs += fvField(fv) + " ";
+        }
+
+        SWSS_LOG_ERROR("GET %s [%s] (attr_count %u) failed: %s", key.c_str(), attrs.c_str(), attr_count, e.what());
+
+        throw;
+    }
 
     if (record)
     {
